@@ -11,6 +11,7 @@ import { createOrder } from '../services/orders'
 import { createRazorpayOrder, verifyPayment } from '../services/payments'
 import { updateProfile } from '../services/auth'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import {
   FiMapPin,
   FiCreditCard,
@@ -58,6 +59,7 @@ export default function CheckoutPage() {
   const { cart, clearCart } = useContext(ShopContext)
   const { token, user, refreshMe } = useContext(AuthContext)
   const { mode } = usePurchaseMode()
+  const { isServiceable, serviceableCity, serviceablePincode, deliveryEstimate } = useLocationStatus()
   const navigate = useNavigate()
 
   const LARGE_BULK_QTY_THRESHOLD = 50
@@ -76,8 +78,15 @@ export default function CheckoutPage() {
   const empty = cart.length === 0
 
   useEffect(() => {
-    if (empty && !orderPlaced) navigate('/cart')
-  }, [empty, navigate, orderPlaced])
+    if (empty && !orderPlaced) {
+      navigate('/cart')
+      return
+    }
+    if (isServiceable === false) {
+      toast.error(`Our services are not in your city yet. Deliveries are currently active only in ${serviceableCity} (${serviceablePincode}).`)
+      navigate('/cart')
+    }
+  }, [empty, navigate, orderPlaced, isServiceable, serviceableCity, serviceablePincode])
 
   const savedList = useMemo(() => {
     return Array.isArray(user?.savedAddresses) ? user.savedAddresses : []
@@ -137,9 +146,9 @@ export default function CheckoutPage() {
         name: (address.name || user?.name || '').trim(),
         phone: (address.phone || user?.phone || '').trim(),
         addressLine: (address.addressLine || '').trim(),
-        city: (address.city || 'Indore').trim(),
+        city: (address.city || serviceableCity).trim(),
         state: (address.state || 'Madhya Pradesh').trim(),
-        pincode: (address.pincode || '452001').trim(),
+        pincode: (address.pincode || serviceablePincode).trim(),
         default: savedList.length === 0
       }
 
@@ -315,9 +324,9 @@ export default function CheckoutPage() {
                         name: user?.name || '',
                         phone: user?.phone || '',
                         addressLine: '',
-                        city: 'Indore',
+                        city: serviceableCity,
                         state: 'Madhya Pradesh',
-                        pincode: '452001'
+                        pincode: serviceablePincode
                       })
                     }}
                   >
@@ -435,6 +444,21 @@ export default function CheckoutPage() {
                   <button type="button" className="checkout-review-edit-btn" onClick={() => setStep(2)}>
                     Change Payment
                   </button>
+                </div>
+
+                <div className="checkout-review-box">
+                  <div className="checkout-review-label">
+                    <FiTruck /> Estimated Delivery Time
+                  </div>
+                  <div className="checkout-review-content">
+                    <strong style={{ color: '#FF3D3D' }}>{deliveryEstimate?.etaText || '25–35 Mins'}</strong>
+                    <div>{deliveryEstimate?.speedLabel || 'Express Doorstep Delivery'}</div>
+                    {deliveryEstimate?.distanceText && (
+                      <div style={{ color: '#059669', fontSize: '0.82rem', marginTop: 2, fontWeight: 600 }}>
+                        📍 {deliveryEstimate.distanceText} from Pachore Store
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
 

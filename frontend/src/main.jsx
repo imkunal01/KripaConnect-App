@@ -6,6 +6,7 @@ import './index.css'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { ShopProvider } from './context/ShopContext.jsx'
 import { PurchaseModeProvider } from './context/PurchaseModeContext.jsx'
+import { LocationProvider } from './context/LocationContext.jsx'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import AppToaster from './components/AppToaster.jsx'
 import NetworkStatus from './components/NetworkStatus.jsx'
@@ -32,11 +33,13 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <PurchaseModeProvider>
-            <ShopProvider>
-              <App />
-              <AppToaster />
-              <NetworkStatus />
-            </ShopProvider>
+            <LocationProvider>
+              <ShopProvider>
+                <App />
+                <AppToaster />
+                <NetworkStatus />
+              </ShopProvider>
+            </LocationProvider>
           </PurchaseModeProvider>
         </AuthProvider>
       </BrowserRouter>

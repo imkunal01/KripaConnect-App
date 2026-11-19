@@ -114,7 +114,7 @@ export default function Footer() {
             <div className="kc-shot-footer__contact-list">
               <div className="kc-shot-footer__contact-row">
                 <LuMapPin className="kc-shot-footer__contact-ico" />
-                <span>Indore, Madhya Pradesh, India</span>
+                <span>Pachore, Madhya Pradesh, India - 465683</span>
               </div>
               <div className="kc-shot-footer__contact-row">
                 <LuMail className="kc-shot-footer__contact-ico" />

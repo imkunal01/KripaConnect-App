@@ -79,8 +79,59 @@ userSchema.methods.matchPassword= async function (enterPassword){
     return await bcrypt.compare(enterPassword,this.password)
 }
 
+// Cascade delete user-related documents upon deletion
+userSchema.pre('deleteOne', { document: true, query: false }, async function (next) {
+    try {
+        const userId = this._id;
+        const Order = mongoose.model('Order');
+        const Review = mongoose.model('Review');
+        const Transaction = mongoose.model('Transaction');
+
+        // 1. Find all orders of this user
+        const userOrders = await Order.find({ user: userId }).select('_id');
+        const orderIds = userOrders.map(o => o._id);
+
+        // 2. Cascade delete transactions of those orders
+        if (orderIds.length > 0) {
+            await Transaction.deleteMany({ order: { $in: orderIds } });
+        }
+
+        // 3. Cascade delete all orders of this user
+        await Order.deleteMany({ user: userId });
+
+        // 4. Cascade delete all reviews written by this user
+        await Review.deleteMany({ user: userId });
+
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
+
+userSchema.pre('findOneAndDelete', async function (next) {
+    try {
+        const query = this.getQuery();
+        const user = await this.model.findOne(query).select('_id');
+        if (user) {
+            const Order = mongoose.model('Order');
+            const Review = mongoose.model('Review');
+            const Transaction = mongoose.model('Transaction');
+
+            const userOrders = await Order.find({ user: user._id }).select('_id');
+            const orderIds = userOrders.map(o => o._id);
+            if (orderIds.length > 0) {
+                await Transaction.deleteMany({ order: { $in: orderIds } });
+            }
+            await Order.deleteMany({ user: user._id });
+            await Review.deleteMany({ user: user._id });
+        }
+        next();
+    } catch (err) {
+        next(err);
+    }
+});
+
 // Indexes for better query performance
-userSchema.index({ email: 1 });
 userSchema.index({ 'cart.product': 1 });
 userSchema.index({ favorites: 1 });
 

@@ -94,6 +94,18 @@
   letter-spacing: -0.01em;
 }
 
+.bk-shot-distance-tag {
+  font-size: 0.78rem;
+  font-weight: 750;
+  color: #059669;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  margin-left: 4px;
+  align-self: center;
+}
+
 .bk-shot-guarantee-row {
   display: flex;
   align-items: center;

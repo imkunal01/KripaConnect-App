@@ -1,101 +1,221 @@
 import React, { useEffect, useRef } from 'react'
+import {
+  FiMapPin,
+  FiCheckCircle,
+  FiAlertTriangle,
+  FiRefreshCw,
+  FiLock,
+  FiNavigation,
+} from 'react-icons/fi'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import './AddressForm.css'
 
-const INDORE_AREAS = [
-  'Vijay Nagar',
-  'Palasia',
-  'Bhawarkua',
-  'Rajwada',
-  'Sudama Nagar',
-  'Annapurna',
-  'Bicholi Mardana',
-  'Rau',
-  'Super Corridor',
-  'Geeta Bhawan'
-]
-
-export default function AddressForm({ value, onChange, disabled }) {
+export default function AddressForm({ value, onChange, disabled, onLocationStatusChange }) {
   const v = value || {}
-  const addressInputRef = useRef(null)
+  const {
+    location,
+    isServiceable,
+    status,
+    errorMessage,
+    detectLocation,
+    confirmPachoreManual,
+    serviceableCity,
+    serviceablePincode,
+    deliveryEstimate,
+  } = useLocationStatus()
+
+  const hasAutoTriggered = useRef(false)
 
   function setField(key, val) {
     onChange({ ...v, [key]: val })
   }
 
-  // Pre-fill city, state, and default pincode if empty
+  // Trigger automatic location pickup on mount if not already determined
   useEffect(() => {
-    const updates = {}
-    if (!v.city) updates.city = 'Indore'
-    if (!v.state) updates.state = 'Madhya Pradesh'
-    if (!v.pincode) updates.pincode = '452001'
-    if (Object.keys(updates).length > 0) {
-      onChange({ ...v, ...updates })
+    if (!hasAutoTriggered.current && status === 'idle') {
+      hasAutoTriggered.current = true
+      detectLocation()
     }
-  }, [])
+  }, [status, detectLocation])
 
-  // Optional Google Places Autocomplete if configured
+  // Inform parent of status change if callback provided
   useEffect(() => {
-    const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY
-    if (!apiKey || typeof window === 'undefined') return
+    if (onLocationStatusChange) {
+      onLocationStatusChange({ status, isServiceable, location })
+    }
+  }, [status, isServiceable, location, onLocationStatusChange])
 
-    if (!window.google?.maps?.places) {
-      const scriptId = 'google-maps-places-script'
-      if (!document.getElementById(scriptId)) {
-        const script = document.createElement('script')
-        script.id = scriptId
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`
-        script.async = true
-        script.onload = initPlacesAutocomplete
-        document.head.appendChild(script)
+  // When location is serviceable, auto-populate city, pincode, state, and address line locality
+  useEffect(() => {
+    if (isServiceable) {
+      const updates = {}
+      if (v.city !== serviceableCity) updates.city = serviceableCity
+      if (v.state !== 'Madhya Pradesh') updates.state = 'Madhya Pradesh'
+      if (v.pincode !== serviceablePincode) updates.pincode = serviceablePincode
+
+      // If user has not typed an address line yet, suggest detected locality
+      if (!v.addressLine && location?.locality) {
+        updates.addressLine = location.locality
       }
-    } else {
-      initPlacesAutocomplete()
-    }
 
-    function initPlacesAutocomplete() {
-      if (!addressInputRef.current || !window.google?.maps?.places) return
-      const autocomplete = new window.google.maps.places.Autocomplete(addressInputRef.current, {
-        types: ['address'],
-        componentRestrictions: { country: 'in' },
-      })
-
-      autocomplete.addListener('place_changed', () => {
-        const place = autocomplete.getPlace()
-        if (place?.formatted_address) {
-          onChange({
-            ...v,
-            addressLine: place.formatted_address,
-            city: v.city || 'Indore',
-            state: v.state || 'Madhya Pradesh',
-            pincode: v.pincode || '452001'
-          })
-        }
-      })
+      if (Object.keys(updates).length > 0) {
+        onChange({ ...v, ...updates })
+      }
     }
-  }, [onChange, v])
-
-  function handleQuickArea(area) {
-    const current = v.addressLine || ''
-    if (!current) {
-      setField('addressLine', area)
-    } else if (!current.includes(area)) {
-      setField('addressLine', `${current}, ${area}`)
-    }
-  }
+  }, [isServiceable, location, serviceableCity, serviceablePincode])
 
   return (
     <div className="address-form">
+      {/* City Delivery Badge */}
       <div className="city-delivery-badge">
-        <span className="badge-dot" />
-        <span>Delivering across <strong>Indore, Madhya Pradesh</strong></span>
+        <div className="badge-left">
+          <span className="badge-dot" />
+          <span>
+            Exclusive delivery area: <strong>{serviceableCity}, Madhya Pradesh ({serviceablePincode})</strong>
+          </span>
+        </div>
+        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Single-City Service</span>
       </div>
 
+      {/* Automatic GPS Location Detection Box */}
+      <div
+        className={`location-pickup-box ${
+          status === 'detecting'
+            ? 'detecting'
+            : isServiceable === true
+            ? 'serviceable'
+            : isServiceable === false
+            ? 'unserviceable'
+            : status === 'error' || status === 'denied'
+            ? 'error'
+            : ''
+        }`}
+      >
+        <div className="location-pickup-header">
+          <div className="location-pickup-info">
+            <div className="location-icon-wrapper">
+              {status === 'detecting' ? (
+                <FiRefreshCw className="spin-icon" />
+              ) : isServiceable === true ? (
+                <FiCheckCircle />
+              ) : isServiceable === false ? (
+                <FiAlertTriangle />
+              ) : (
+                <FiNavigation />
+              )}
+            </div>
+
+            <div className="location-pickup-text">
+              {status === 'detecting' && (
+                <>
+                  <h4>Detecting your location...</h4>
+                  <p>Acquiring GPS coordinates to verify delivery in {serviceableCity}.</p>
+                </>
+              )}
+
+              {isServiceable === true && (
+                <>
+                  <h4>Location Verified: {serviceableCity} ({serviceablePincode})</h4>
+                  <p>
+                    {location?.locality
+                      ? `Detected area: ${location.locality}. Fast delivery is available!`
+                      : `You are within our delivery boundary. Doorstep delivery is active.`}
+                  </p>
+                </>
+              )}
+
+              {isServiceable === false && (
+                <>
+                  <h4 style={{ color: '#b45309' }}>Our services are not in your city yet</h4>
+                  <p>
+                    Detected location: <strong>{location?.displayCity || 'Outside Pachore'}</strong>. We
+                    currently deliver only within {serviceableCity} ({serviceablePincode}).
+                  </p>
+                </>
+              )}
+
+              {(status === 'error' || status === 'denied') && (
+                <>
+                  <h4 style={{ color: '#b91c1c' }}>Location Access Needed</h4>
+                  <p>{errorMessage || 'Please enable browser GPS to verify service availability.'}</p>
+                </>
+              )}
+
+              {status === 'idle' && (
+                <>
+                  <h4>Automatic Delivery Location</h4>
+                  <p>Click below to verify if your location is within {serviceableCity}.</p>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="location-pickup-btn"
+              onClick={() => detectLocation()}
+              disabled={disabled || status === 'detecting'}
+            >
+              <FiRefreshCw className={status === 'detecting' ? 'spin-icon' : ''} />
+              <span>{status === 'detecting' ? 'Detecting…' : 'Re-detect Location'}</span>
+            </button>
+
+            {isServiceable === false && (
+              <button
+                type="button"
+                className="location-pickup-btn"
+                onClick={confirmPachoreManual}
+                title="If you are currently residing in Pachore"
+              >
+                <span>I live in Pachore</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Mismatch Warning Alert */}
+        {isServiceable === false && (
+          <div className="location-mismatch-banner">
+            <strong>⚠️ Service Boundary Notice</strong>
+            Our delivery services are currently active exclusively in <strong>{serviceableCity} ({serviceablePincode})</strong>.
+            You can continue in <strong>Explore-Only Mode</strong> to browse products, specifications, and prices, but purchasing and checkout will be disabled.
+          </div>
+        )}
+
+        {/* Auto-filled tags (replacing manual city/pincode inputs) */}
+        {isServiceable === true && (
+          <div className="location-locked-tags">
+            <span className="locked-tag highlight">
+              <FiCheckCircle /> City: {serviceableCity}
+            </span>
+            <span className="locked-tag highlight">
+              <FiLock /> PIN: {serviceablePincode}
+            </span>
+            <span className="locked-tag">
+              State: Madhya Pradesh
+            </span>
+            {location?.locality && (
+              <span className="locked-tag">
+                Area: {location.locality}
+              </span>
+            )}
+            {deliveryEstimate?.etaText && (
+              <span className="locked-tag highlight">
+                ⚡ ETA: {deliveryEstimate.etaText} {deliveryEstimate.distanceText ? `(${deliveryEstimate.distanceText} from shop)` : ''}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Contact Details */}
       <div className="field-grid-2">
         <div className="field">
           <label>Full Name *</label>
           <input
             value={v.name || ''}
-            onChange={e => setField('name', e.target.value)}
+            onChange={(e) => setField('name', e.target.value)}
             disabled={disabled}
             placeholder="e.g. Rahul Sharma"
             required
@@ -106,7 +226,7 @@ export default function AddressForm({ value, onChange, disabled }) {
           <label>Phone Number *</label>
           <input
             value={v.phone || ''}
-            onChange={e => setField('phone', e.target.value)}
+            onChange={(e) => setField('phone', e.target.value)}
             disabled={disabled}
             placeholder="e.g. 9876543210"
             type="tel"
@@ -116,69 +236,19 @@ export default function AddressForm({ value, onChange, disabled }) {
         </div>
       </div>
 
+      {/* Doorstep Delivery Details (House / Flat / Landmark) */}
       <div className="field">
-        <label>Delivery Address / Street / Building *</label>
+        <label>House / Flat No., Building & Street Landmark *</label>
         <input
-          ref={addressInputRef}
           value={v.addressLine || ''}
-          onChange={e => setField('addressLine', e.target.value)}
-          disabled={disabled}
-          placeholder="Flat / House No., Building Name, Street / Landmark"
+          onChange={(e) => setField('addressLine', e.target.value)}
+          disabled={disabled || isServiceable === false}
+          placeholder="e.g. House No. 42, Near Main Market, Pachore"
           required
         />
-      </div>
-
-      <div className="quick-areas">
-        <span className="quick-areas-label">Popular Localities:</span>
-        <div className="quick-areas-chips">
-          {INDORE_AREAS.map(area => (
-            <button
-              key={area}
-              type="button"
-              className={`area-chip ${v.addressLine?.includes(area) ? 'active' : ''}`}
-              onClick={() => handleQuickArea(area)}
-              disabled={disabled}
-            >
-              {area}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="field-grid-3">
-        <div className="field">
-          <label>PIN Code *</label>
-          <input
-            value={v.pincode || ''}
-            onChange={e => setField('pincode', e.target.value.replace(/\D/g, '').slice(0, 6))}
-            disabled={disabled}
-            placeholder="e.g. 452001"
-            maxLength={6}
-            required
-          />
-        </div>
-
-        <div className="field">
-          <label>City *</label>
-          <input
-            value={v.city || 'Indore'}
-            onChange={e => setField('city', e.target.value)}
-            disabled={disabled}
-            placeholder="Indore"
-            required
-          />
-        </div>
-
-        <div className="field">
-          <label>State *</label>
-          <input
-            value={v.state || 'Madhya Pradesh'}
-            onChange={e => setField('state', e.target.value)}
-            disabled={disabled}
-            placeholder="Madhya Pradesh"
-            required
-          />
-        </div>
+        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+          City and PIN Code are automatically set to <strong>{serviceableCity} ({serviceablePincode})</strong>.
+        </span>
       </div>
     </div>
   )

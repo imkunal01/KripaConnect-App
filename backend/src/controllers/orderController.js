@@ -19,6 +19,15 @@ const createOrder = async (req, res) => {
       return res.status(400).json({ message: "Cart is empty" });
     }
 
+    // Enforce exclusive delivery area: Pachore (465683)
+    const shipCity = String(shippingAddress?.city || '').toLowerCase().trim();
+    const shipPin = String(shippingAddress?.pincode || '').trim();
+    if (!shipCity.includes('pachor') && shipPin !== '465683') {
+      return res.status(400).json({
+        message: "Our delivery services are currently active exclusively in Pachore (PIN: 465683)."
+      });
+    }
+
     const isRetailer = req.user.role === "retailer";
     const effectivePurchaseMode = normalizePurchaseMode(purchaseMode, isRetailer);
 

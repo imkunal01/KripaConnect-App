@@ -1,4 +1,7 @@
 const User = require("../models/User");
+const Order = require("../models/Order");
+const Review = require("../models/Review");
+const Transaction = require("../models/Transaction");
 const { invalidateCache } = require("../utils/cacheUtils");
 
 // Get all users (without password) - use lean() for faster read-only query
@@ -84,7 +87,7 @@ const clearRetailerCooldown = async (req, res) => {
   }
 };
 
-// Delete a user
+// Delete a user with cascade deletion of all user data
 const deleteUser = async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
@@ -95,9 +98,41 @@ const deleteUser = async (req, res) => {
       return res.status(400).json({ success: false, message: "You can't delete yourself" });
     }
 
-    await invalidateCache(`user:profile:${user._id}`);
+    const userId = user._id;
+
+    // 1. Identify all orders placed by this user
+    const userOrders = await Order.find({ user: userId }).select("_id");
+    const orderIds = userOrders.map((o) => o._id);
+
+    // 2. Cascade delete all payment transactions linked to the user's orders
+    let transactionsDeleted = 0;
+    if (orderIds.length > 0) {
+      const transRes = await Transaction.deleteMany({ order: { $in: orderIds } });
+      transactionsDeleted = transRes.deletedCount || 0;
+    }
+
+    // 3. Cascade delete all orders placed by this user
+    const ordersRes = await Order.deleteMany({ user: userId });
+
+    // 4. Cascade delete all product reviews submitted by this user
+    const reviewsRes = await Review.deleteMany({ user: userId });
+
+    // 5. Invalidate caches
+    await invalidateCache(`user:profile:${userId}`);
+    await invalidateCache(`cart:${userId}`);
+
+    // 6. Delete user document
     await user.deleteOne();
-    res.json({ success: true, message: "User deleted successfully" });
+
+    res.json({
+      success: true,
+      message: "User and all associated data deleted successfully",
+      details: {
+        ordersDeleted: ordersRes.deletedCount || 0,
+        transactionsDeleted,
+        reviewsDeleted: reviewsRes.deletedCount || 0,
+      },
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

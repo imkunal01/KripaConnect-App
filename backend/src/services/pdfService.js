@@ -83,8 +83,8 @@ async function generateInvoicePDF(order, user) {
       doc.fillColor("#0f172a").fontSize(8.5).font("Helvetica-Bold").text("SOLD BY / DISPATCH LOCATION:", 46, infoTop + 8);
       doc.fontSize(7.5).font("Helvetica").fillColor("#334155")
         .text("KripaConnect Central Fulfillment Hub", 46, infoTop + 22)
-        .text("Plot 104, Sector B, A.B. Road Industrial Area", 46, infoTop + 34)
-        .text("Indore, Madhya Pradesh - 452001", 46, infoTop + 46)
+        .text("Main Road, Commercial Center", 46, infoTop + 34)
+        .text("Pachore, Madhya Pradesh - 465683", 46, infoTop + 46)
         .text("State: Madhya Pradesh (State Code: 23)", 46, infoTop + 58)
         .text("Support Email: support@kripaconnect.in", 46, infoTop + 70)
         .text("Helpline: +91 98765 43210", 46, infoTop + 82);
@@ -93,8 +93,8 @@ async function generateInvoicePDF(order, user) {
       const ship = order.shippingAddress || {};
       const buyerName = ship.name || user?.name || "Customer";
       const buyerPhone = ship.phone || user?.phone || "N/A";
-      const buyerAddr = ship.addressLine || "Indore";
-      const buyerCityState = `${ship.city || 'Indore'}, ${ship.state || 'Madhya Pradesh'} - ${ship.pincode || '452001'}`;
+      const buyerAddr = ship.addressLine || "Pachore";
+      const buyerCityState = `${ship.city || 'Pachore'}, ${ship.state || 'Madhya Pradesh'} - ${ship.pincode || '465683'}`;
       const buyerGstin = user?.retailerDetails?.businessProof || "Unregistered Consumer";
 
       doc.rect(startX + colWidth + gap, infoTop, colWidth, 105).fillAndStroke("#f8fafc", "#e2e8f0");
@@ -233,7 +233,7 @@ async function generateInvoicePDF(order, user) {
         .text("1. All items covered by official manufacturer warranty terms.", 46, footerTop + 18)
         .text("2. 7-Day easy replacement policy applies for transit defects.", 46, footerTop + 28)
         .text("3. Computer-generated official Indian GST Tax Invoice.", 46, footerTop + 38)
-        .text("4. Subject to exclusive Indore, Madhya Pradesh jurisdiction.", 46, footerTop + 48);
+        .text("4. Subject to exclusive Pachore / Rajgarh, Madhya Pradesh jurisdiction.", 46, footerTop + 48);
 
       const signBoxX = startX + termsWidth + 10;
       doc.fillColor("#0f172a").fontSize(7.5).font("Helvetica-Bold").text("KRIPACONNECT PVT. LTD.", signBoxX, footerTop + 6, { width: signWidth, align: "center" });

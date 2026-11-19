@@ -1,15 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { FiUser, FiShoppingBag, FiCheck, FiArrowRight, FiMapPin } from 'react-icons/fi'
+import { FiUser, FiShoppingBag, FiCheck, FiArrowRight, FiCompass, FiAlertTriangle } from 'react-icons/fi'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
 import AddressForm from '../components/AddressForm.jsx'
 import { useAuth } from '../hooks/useAuth.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import { profile, updateProfile } from '../services/auth'
 import toast from 'react-hot-toast'
 
 export default function OnboardingPage() {
   const { token, user, refreshMe } = useAuth()
+  const { isServiceable, status, setExploreMode, serviceableCity, serviceablePincode } = useLocationStatus()
   const navigate = useNavigate()
   const location = useLocation()
   const addressOnly = location.pathname === '/address-setup'
@@ -28,9 +30,10 @@ export default function OnboardingPage() {
     return !!(
       a.name?.trim() &&
       a.phone?.trim() &&
-      a.addressLine?.trim()
+      a.addressLine?.trim() &&
+      isServiceable === true
     )
-  }, [address])
+  }, [address, isServiceable])
 
   const stepCount = addressOnly ? 1 : 2
   const currentStep = addressOnly ? 1 : step
@@ -59,9 +62,9 @@ export default function OnboardingPage() {
           name: def.name || me?.name || '',
           phone: def.phone || me?.phone || '',
           addressLine: def.addressLine || '',
-          city: def.city || 'Indore',
+          city: def.city || serviceableCity,
           state: def.state || 'Madhya Pradesh',
-          pincode: def.pincode || '452001',
+          pincode: def.pincode || serviceablePincode,
         })
       } catch {
         navigate('/login', { replace: true })
@@ -71,24 +74,29 @@ export default function OnboardingPage() {
     }
 
     load()
-  }, [token])
+  }, [token, serviceableCity, serviceablePincode])
 
   async function handleSave() {
     if (!token) return
+    if (isServiceable === false) {
+      toast.error(`Deliveries are only available in ${serviceableCity} (${serviceablePincode}). You may explore the catalog.`)
+      return
+    }
+
     setSaving(true)
     try {
       const normalizedAddress = {
         name: (address.name || user?.name || '').trim(),
         phone: (address.phone || user?.phone || '').trim(),
         addressLine: (address.addressLine || '').trim(),
-        city: (address.city || 'Indore').trim(),
-        state: (address.state || 'Madhya Pradesh').trim(),
-        pincode: (address.pincode || '452001').trim(),
+        city: serviceableCity,
+        state: 'Madhya Pradesh',
+        pincode: serviceablePincode,
         default: true
       }
 
       if (!normalizedAddress.name || !normalizedAddress.phone || !normalizedAddress.addressLine) {
-        toast.error('Please enter name, phone, and delivery address')
+        toast.error('Please enter name, phone, and delivery address details')
         setSaving(false)
         return
       }
@@ -110,13 +118,19 @@ export default function OnboardingPage() {
         await refreshMe?.(token)
       }
 
-      toast.success('Address saved successfully!')
+      toast.success('Pachore delivery address saved!')
       navigate(next || '/checkout', { replace: true })
     } catch (e) {
       toast.error(e?.message || 'Failed to save address details')
     } finally {
       setSaving(false)
     }
+  }
+
+  function handleExploreStore() {
+    setExploreMode()
+    toast('Browsing store in Explore-Only Mode', { icon: '🧭' })
+    navigate(next || '/products', { replace: true })
   }
 
   function handleSkip() {
@@ -143,8 +157,8 @@ export default function OnboardingPage() {
           </h1>
           <p style={{ margin: '0 0 28px 0', color: 'var(--text-secondary, #64748b)', fontSize: '0.95rem', lineHeight: 1.5 }}>
             {addressOnly
-              ? 'Enter your shipping address to proceed with instant doorstep delivery.'
-              : 'Configure your customer or retailer account and save your delivery address.'}
+              ? `Automatic location verification for express delivery in ${serviceableCity} (${serviceablePincode}).`
+              : `Configure your customer or retailer account and verify your delivery location.`}
           </p>
 
           {loading ? (
@@ -174,7 +188,7 @@ export default function OnboardingPage() {
                         <FiUser />
                       </div>
                       <strong style={{ fontSize: '1.1rem', color: '#0f172a' }}>Individual Customer</strong>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Buy products at standard retail rates with express delivery.</span>
+                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Buy products at standard retail rates with doorstep delivery in Pachore.</span>
                     </div>
 
                     <div
@@ -213,7 +227,7 @@ export default function OnboardingPage() {
                       onClick={() => setStep(2)}
                       style={{ padding: '12px 24px', borderRadius: 12, border: 'none', background: 'var(--primary, #FF3D3D)', color: '#ffffff', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}
                     >
-                      <span>Continue to Address</span> <FiArrowRight />
+                      <span>Continue to Location</span> <FiArrowRight />
                     </button>
                   </div>
                 </div>
@@ -233,39 +247,69 @@ export default function OnboardingPage() {
 
                   <AddressForm value={address} onChange={setAddress} disabled={saving} />
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12, marginTop: 24 }}>
-                    {!addressOnly && (
-                      <button
-                        type="button"
-                        onClick={handleSkip}
-                        style={{ padding: '12px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff', color: '#64748b', fontWeight: 750, cursor: 'pointer' }}
-                      >
-                        Skip for now
-                      </button>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 12, marginTop: 24, flexWrap: 'wrap' }}>
+                    {/* If outside Pachore, show prominent Explore Mode button */}
+                    {isServiceable === false ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={handleExploreStore}
+                          style={{
+                            padding: '14px 24px',
+                            borderRadius: 14,
+                            border: '1px solid #cbd5e1',
+                            background: '#0f172a',
+                            color: '#ffffff',
+                            fontWeight: 850,
+                            fontSize: '0.96rem',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            boxShadow: '0 4px 16px rgba(15,23,42,0.15)'
+                          }}
+                        >
+                          <FiCompass />
+                          <span>Explore Website (Browse-Only Mode)</span>
+                          <FiArrowRight />
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        {!addressOnly && (
+                          <button
+                            type="button"
+                            onClick={handleSkip}
+                            style={{ padding: '12px 20px', borderRadius: 12, border: '1px solid #e2e8f0', background: '#ffffff', color: '#64748b', fontWeight: 750, cursor: 'pointer' }}
+                          >
+                            Skip for now
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleSave}
+                          disabled={!addressDone || saving}
+                          style={{
+                            padding: '14px 28px',
+                            borderRadius: 14,
+                            border: 'none',
+                            background: 'var(--primary, #FF3D3D)',
+                            color: '#ffffff',
+                            fontWeight: 850,
+                            fontSize: '0.98rem',
+                            cursor: (!addressDone || saving) ? 'not-allowed' : 'pointer',
+                            opacity: (!addressDone || saving) ? 0.6 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 8,
+                            boxShadow: '0 4px 16px rgba(var(--kc-primary-rgb, 255, 61, 61), 0.35)'
+                          }}
+                        >
+                          <FiCheck />
+                          <span>{saving ? 'Saving Address…' : 'Save & Proceed'}</span>
+                        </button>
+                      </>
                     )}
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      disabled={!addressDone || saving}
-                      style={{
-                        padding: '14px 28px',
-                        borderRadius: 14,
-                        border: 'none',
-                        background: 'var(--primary, #FF3D3D)',
-                        color: '#ffffff',
-                        fontWeight: 850,
-                        fontSize: '0.98rem',
-                        cursor: (!addressDone || saving) ? 'not-allowed' : 'pointer',
-                        opacity: (!addressDone || saving) ? 0.6 : 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        boxShadow: '0 4px 16px rgba(var(--kc-primary-rgb, 255, 61, 61), 0.35)'
-                      }}
-                    >
-                      <FiCheck />
-                      <span>{saving ? 'Saving Address…' : 'Save & Proceed'}</span>
-                    </button>
                   </div>
                 </div>
               )}

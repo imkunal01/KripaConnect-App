@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import './Dashboard.css'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
@@ -70,6 +71,7 @@ const BRANDS = [
 export default function Dashboard() {
   const { user, role, openAuthModal } = useAuth()
   const { mode } = usePurchaseMode()
+  const { location, isServiceable, deliveryEstimate, serviceableCity, serviceablePincode } = useLocationStatus()
   const navigate = useNavigate()
   const { cart, addToCart, updateQty, removeFromCart, favorites, toggleFavorite } = useContext(ShopContext)
 
@@ -385,23 +387,59 @@ export default function Dashboard() {
           <header className="bk-shot-header">
             <div className="bk-shot-header-left">
               <span className="bk-shot-deliver-to">Deliver to</span>
-              <div className="bk-shot-location-picker">
-                <strong>Delhi High Court, India Gate</strong>
+              <div
+                className="bk-shot-location-picker"
+                onClick={() => navigate('/onboarding')}
+                title="Click to check or update delivery location"
+                role="button"
+                tabIndex={0}
+              >
+                <strong>
+                  {isServiceable === true
+                    ? `${location?.locality || 'Main Market'}, Pachore (${serviceablePincode})`
+                    : isServiceable === false
+                    ? `${location?.displayCity || 'Outside'} (Explore Only)`
+                    : `${serviceableCity} (${serviceablePincode})`}
+                </strong>
                 <LuChevronDown className="bk-shot-dropdown-icon" />
               </div>
 
-              <div className="bk-shot-eta-row">
-                <span className="bk-shot-eta-num">10</span>
-                <span className="bk-shot-eta-lbl">Minutes</span>
-              </div>
+              {isServiceable === false ? (
+                <div className="bk-shot-eta-row">
+                  <span className="bk-shot-eta-num" style={{ fontSize: '1.2rem', color: '#d97706' }}>
+                    Unavailable
+                  </span>
+                  <span className="bk-shot-eta-lbl" style={{ fontSize: '0.9rem', color: '#92400e' }}>
+                    (Outside Pachore)
+                  </span>
+                </div>
+              ) : (
+                <div className="bk-shot-eta-row">
+                  <span className="bk-shot-eta-num">{deliveryEstimate?.etaNum || '25-35'}</span>
+                  <span className="bk-shot-eta-lbl">{deliveryEstimate?.etaUnit || 'Minutes'}</span>
+                  {deliveryEstimate?.distanceText && (
+                    <span className="bk-shot-distance-tag">
+                      • {deliveryEstimate.distanceText} from shop
+                    </span>
+                  )}
+                </div>
+              )}
 
               <div className="bk-shot-guarantee-row">
-                <span className="bk-shot-express-tag">Express Delivery</span>
-                <span className="bk-shot-dot-sep">•</span>
-                <div className="bk-shot-ontime-tag">
-                  <LuShieldCheck className="bk-shot-shield-icon" />
-                  <span>On-time Guarantee</span>
-                </div>
+                <span className="bk-shot-express-tag">
+                  {isServiceable === false
+                    ? 'Orders restricted to Pachore (465683)'
+                    : deliveryEstimate?.speedLabel || 'Express Delivery'}
+                </span>
+                {isServiceable !== false && (
+                  <>
+                    <span className="bk-shot-dot-sep">•</span>
+                    <div className="bk-shot-ontime-tag">
+                      <LuShieldCheck className="bk-shot-shield-icon" />
+                      <span>On-time Guarantee</span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 

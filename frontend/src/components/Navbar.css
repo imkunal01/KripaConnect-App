@@ -473,6 +473,44 @@
   color: var(--primary-red);
 }
 
+/* Location Badge Pill */
+.nav-location-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-location-pill.serviceable {
+  background: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.nav-location-pill.serviceable:hover {
+  background: #dcfce7;
+}
+
+.nav-location-pill.unserviceable {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.nav-location-pill.unserviceable:hover {
+  background: #fef3c7;
+}
+
+.nav-loc-icon {
+  font-size: 0.85rem;
+}
+
 .action-divider {
   width: 1px;
   height: 24px;

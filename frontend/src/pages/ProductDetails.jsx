@@ -15,6 +15,7 @@ import Footer from '../components/Footer.jsx'
 import SEO from '../components/SEO.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import {
   FiShield,
   FiTruck,
@@ -39,6 +40,7 @@ export default function ProductDetails() {
   const { addToCart, favorites } = useContext(ShopContext)
   const { token, role, openAuthModal } = useAuth()
   const { mode } = usePurchaseMode()
+  const { isServiceable, deliveryEstimate } = useLocationStatus()
   
   const [product, setProduct] = useState(null)
   const [reviews, setReviews] = useState([])
@@ -143,7 +145,7 @@ export default function ProductDetails() {
   }
 
   const handleAddToCart = async () => {
-    if (!product) return
+    if (!product || isServiceable === false) return
     setAddingToCart(true)
     try {
       await addToCart(product, qty)
@@ -155,6 +157,7 @@ export default function ProductDetails() {
   }
 
   const handleBuyNow = async () => {
+    if (isServiceable === false) return
     await addToCart(product, qty)
     navigate('/checkout')
   }
@@ -404,25 +407,42 @@ export default function ProductDetails() {
                 />
               </div>
 
+              {isServiceable === false && (
+                <div style={{ padding: '12px 16px', borderRadius: 12, background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.88rem', margin: '14px 0', lineHeight: 1.5 }}>
+                  <strong>⚠️ Delivery Unavailable in Your City</strong>
+                  <p style={{ margin: '4px 0 0 0' }}>
+                    Our delivery services are currently active exclusively in <strong>Pachore (465683)</strong>. You are viewing this item in Explore-Only Mode.
+                  </p>
+                </div>
+              )}
+
               <div className="pdp-action-buttons">
                 <button
                   type="button"
                   className="pdp-btn-cart"
                   onClick={handleAddToCart}
-                  disabled={!inStock || addingToCart || (retailerBulk && qty < minBulkQty)}
+                  disabled={!inStock || addingToCart || (retailerBulk && qty < minBulkQty) || isServiceable === false}
+                  title={isServiceable === false ? 'Delivery is restricted to Pachore (465683)' : undefined}
                 >
                   <FiShoppingCart />
-                  <span>{addingToCart ? 'Adding...' : 'Add to Cart'}</span>
+                  <span>
+                    {isServiceable === false
+                      ? 'Pachore Only'
+                      : addingToCart
+                      ? 'Adding...'
+                      : 'Add to Cart'}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   className="pdp-btn-buy"
                   onClick={handleBuyNow}
-                  disabled={!inStock || (retailerBulk && qty < minBulkQty)}
+                  disabled={!inStock || (retailerBulk && qty < minBulkQty) || isServiceable === false}
+                  title={isServiceable === false ? 'Delivery is restricted to Pachore (465683)' : undefined}
                 >
                   <FiZap />
-                  <span>Buy Now</span>
+                  <span>{isServiceable === false ? 'Explore Only' : 'Buy Now'}</span>
                 </button>
               </div>
             </div>
@@ -431,7 +451,13 @@ export default function ProductDetails() {
             <div className="pdp-trust-grid">
               <div className="pdp-trust-pill">
                 <FiTruck className="pdp-trust-icon" />
-                <span>Fast Express Shipping</span>
+                <span>
+                  {isServiceable === false
+                    ? 'Pachore Only'
+                    : deliveryEstimate?.etaText
+                    ? `Delivery in ${deliveryEstimate.etaText}`
+                    : 'Pachore Express Delivery'}
+                </span>
               </div>
               <div className="pdp-trust-pill">
                 <FiShield className="pdp-trust-icon" />
@@ -622,17 +648,17 @@ export default function ProductDetails() {
             type="button"
             className="pdp-mobile-dock-btn-cart"
             onClick={handleAddToCart}
-            disabled={!inStock || (retailerBulk && qty < minBulkQty)}
+            disabled={!inStock || (retailerBulk && qty < minBulkQty) || isServiceable === false}
           >
-            Add to Cart
+            {isServiceable === false ? 'Pachore Only' : 'Add to Cart'}
           </button>
           <button
             type="button"
             className="pdp-mobile-dock-btn-buy"
             onClick={handleBuyNow}
-            disabled={!inStock || (retailerBulk && qty < minBulkQty)}
+            disabled={!inStock || (retailerBulk && qty < minBulkQty) || isServiceable === false}
           >
-            Buy Now
+            {isServiceable === false ? 'Explore Only' : 'Buy Now'}
           </button>
         </div>
       </div>

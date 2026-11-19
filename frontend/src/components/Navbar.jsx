@@ -2,6 +2,7 @@ import { useState, useContext } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import ShopContext from '../context/ShopContext.jsx'
 import Logo from '../assets/newLogo3.png'
 import './Navbar.css'
@@ -16,13 +17,15 @@ import {
   LuUser,
   LuBriefcase,
   LuX,
-  LuArrowLeft
+  LuArrowLeft,
+  LuMapPin
 } from 'react-icons/lu'
 import { FaAndroid } from 'react-icons/fa'
 
 export default function Navbar() {
   const { user, role, openAuthModal } = useAuth()
   const { mode } = usePurchaseMode()
+  const { isServiceable, location: userLoc, serviceableCity, serviceablePincode } = useLocationStatus()
   const { cart, favorites } = useContext(ShopContext)
   const [q, setQ] = useState('')
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -77,6 +80,16 @@ export default function Navbar() {
             {role === 'retailer' && mode === 'retailer' && (
               <span className="mobile-mode-tag">B2B Wholesale</span>
             )}
+
+            <Link
+              to="/onboarding"
+              className={`nav-location-pill ${isServiceable === false ? 'unserviceable' : 'serviceable'}`}
+              style={{ fontSize: '0.72rem', padding: '3px 8px', textDecoration: 'none' }}
+              title="Delivery Location"
+            >
+              <LuMapPin style={{ fontSize: '0.75rem' }} />
+              <span>{isServiceable === false ? 'Explore Only' : serviceableCity}</span>
+            </Link>
           </div>
 
           <div className="mobile-top-bar__right">
@@ -235,6 +248,21 @@ export default function Navbar() {
                 <Link to="/b2b" className={`nav-link ${isActive('/b2b') ? 'active' : ''}`}>Wholesale Hub</Link>
               )}
             </nav>
+
+            <Link
+              to="/onboarding"
+              className={`nav-location-pill ${isServiceable === false ? 'unserviceable' : 'serviceable'}`}
+              title="Click to check or update delivery location"
+            >
+              <LuMapPin className="nav-loc-icon" />
+              <span>
+                {isServiceable === true
+                  ? `${serviceableCity} (${serviceablePincode})`
+                  : isServiceable === false
+                  ? `${userLoc?.displayCity || 'Outside'} (Explore Only)`
+                  : `${serviceableCity} Delivery`}
+              </span>
+            </Link>
 
             <div className="action-divider" />
 

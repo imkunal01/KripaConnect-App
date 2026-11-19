@@ -819,7 +819,7 @@ export default function B2B() {
 
                 <div className="b2b-profile-item">
                   <span className="b2b-profile-label">Billing & Depot Address</span>
-                  <div className="b2b-profile-value">{user?.shopAddress || 'Indore Wholesale Market, MP'}</div>
+                  <div className="b2b-profile-value">{user?.shopAddress || 'Pachore Wholesale Market, MP'}</div>
                 </div>
 
                 <div className="b2b-profile-item">

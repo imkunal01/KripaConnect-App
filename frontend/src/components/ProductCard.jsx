@@ -6,12 +6,14 @@ import ShopContext from '../context/ShopContext.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
 import { usePreventRageTap } from '../hooks/usePreventRageTap.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import './ProductCard.css'
 
 export default function ProductCard({ product, favorite }) {
   const { addToCart, toggleFavorite } = useContext(ShopContext)
   const { role } = useAuth()
   const { mode } = usePurchaseMode()
+  const { isServiceable } = useLocationStatus()
   const [isHovered, setIsHovered] = useState(false)
   const [isAdding, withPreventAdd] = usePreventRageTap({ minDelay: 200 })
   const [isTogglingFav, withPreventFav] = usePreventRageTap({ minDelay: 200 })
@@ -105,14 +107,20 @@ export default function ProductCard({ product, favorite }) {
 
       {/* Action Button */}
       <button
-        onClick={withPreventAdd(async () => addToCart(product, 1))}
-        disabled={!inStock || !canQuickAdd || isAdding}
-        className={`product-card-button ${!inStock ? 'btn-out-of-stock' : ''} ${isAdding ? 'btn-adding' : ''}`}
+        onClick={withPreventAdd(async () => {
+          if (isServiceable === false) return
+          await addToCart(product, 1)
+        })}
+        disabled={!inStock || !canQuickAdd || isAdding || isServiceable === false}
+        className={`product-card-button ${!inStock ? 'btn-out-of-stock' : ''} ${isAdding ? 'btn-adding' : ''} ${isServiceable === false ? 'btn-explore-only' : ''}`}
         type="button"
+        title={isServiceable === false ? 'Delivery is restricted to Pachore (465683)' : undefined}
       >
         <FaShoppingCart className="btn-cart-icon" aria-hidden="true" />
         <span>
-          {!inStock
+          {isServiceable === false
+            ? 'Pachore Only'
+            : !inStock
             ? 'Out of Stock'
             : !canQuickAdd
             ? `Min ${minBulkQty} units`

@@ -15,6 +15,7 @@ import {
 import ShopContext from '../context/ShopContext.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { usePurchaseMode } from '../hooks/usePurchaseMode.js'
+import { useLocationStatus } from '../context/LocationContext.jsx'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
 import SEO from '../components/SEO.jsx'
@@ -27,6 +28,7 @@ export default function CartPage() {
   const { cart, updateQty, removeFromCart } = useContext(ShopContext)
   const { role } = useAuth()
   const { mode } = usePurchaseMode()
+  const { isServiceable, location, serviceableCity, serviceablePincode } = useLocationStatus()
   const navigate = useNavigate()
   
   const [couponCode, setCouponCode] = useState('')
@@ -37,6 +39,10 @@ export default function CartPage() {
 
   const blockers = useMemo(() => {
     const issues = []
+
+    if (isServiceable === false) {
+      issues.push(`Our delivery services are currently active exclusively in ${serviceableCity} (${serviceablePincode}). Checkout is locked in Explore-Only Mode.`)
+    }
 
     for (const item of cart) {
       const minQty = retailerBulk ? (item.minBulkQty || 1) : 1
@@ -55,7 +61,7 @@ export default function CartPage() {
     }
 
     return issues
-  }, [cart, retailerBulk])
+  }, [cart, retailerBulk, isServiceable, serviceableCity, serviceablePincode])
 
   const totals = useMemo(() => {
     const subtotal = cart.reduce((s, i) => s + (Number(i.price) || 0) * (Number(i.qty) || 0), 0)
@@ -308,6 +314,15 @@ export default function CartPage() {
                   </div>
                 </div>
 
+                {isServiceable === false && (
+                  <div style={{ padding: '12px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', fontSize: '0.82rem', marginBottom: 12, lineHeight: 1.45 }}>
+                    <strong>Our services are not in your city yet</strong>
+                    <div style={{ marginTop: 2 }}>
+                      Deliveries are currently limited to Pachore (465683). Checkout is disabled in Explore-Only Mode.
+                    </div>
+                  </div>
+                )}
+
                 {/* Checkout CTA */}
                 <button
                   type="button"
@@ -315,7 +330,11 @@ export default function CartPage() {
                   disabled={blockers.length > 0}
                   onClick={() => navigate('/checkout')}
                 >
-                  <span>Proceed to Secure Checkout</span>
+                  <span>
+                    {isServiceable === false
+                      ? 'Checkout Unavailable (Pachore Only)'
+                      : 'Proceed to Secure Checkout'}
+                  </span>
                   <FiArrowRight />
                 </button>
 

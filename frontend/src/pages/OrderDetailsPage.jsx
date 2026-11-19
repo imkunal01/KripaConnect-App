@@ -322,9 +322,9 @@ export default function OrderDetailsPage() {
               </div>
               <div className="order-address-box">
                 <strong className="order-address-name">{order.shippingAddress?.name || user?.name || 'Customer'}</strong>
-                <p className="order-address-line">{order.shippingAddress?.addressLine || 'Indore Delivery Depot'}</p>
+                <p className="order-address-line">{order.shippingAddress?.addressLine || 'Pachore Delivery Destination'}</p>
                 <p className="order-address-city">
-                  {order.shippingAddress?.city || 'Indore'}, {order.shippingAddress?.state || 'Madhya Pradesh'} - <strong>{order.shippingAddress?.pincode || '452001'}</strong>
+                  {order.shippingAddress?.city || 'Pachore'}, {order.shippingAddress?.state || 'Madhya Pradesh'} - <strong>{order.shippingAddress?.pincode || '465683'}</strong>
                 </p>
                 <div className="order-address-phone">
                   <FiPhone /> {order.shippingAddress?.phone || user?.phone || 'Contact on file'}

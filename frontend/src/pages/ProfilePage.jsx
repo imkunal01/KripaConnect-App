@@ -135,9 +135,9 @@ export default function ProfilePage() {
       name: user?.name || '',
       phone: user?.phone || '',
       addressLine: '',
-      city: 'Indore',
+      city: 'Pachore',
       state: 'Madhya Pradesh',
-      pincode: '452001',
+      pincode: '465683',
       default: (user?.savedAddresses?.length || 0) === 0
     })
     setAddressModalOpen(true)
@@ -161,9 +161,9 @@ export default function ProfilePage() {
         name: editingAddress.name.trim(),
         phone: editingAddress.phone.trim(),
         addressLine: editingAddress.addressLine.trim(),
-        city: (editingAddress.city || 'Indore').trim(),
+        city: (editingAddress.city || 'Pachore').trim(),
         state: (editingAddress.state || 'Madhya Pradesh').trim(),
-        pincode: (editingAddress.pincode || '452001').trim(),
+        pincode: (editingAddress.pincode || '465683').trim(),
         default: !!editingAddress.default
       }
 
